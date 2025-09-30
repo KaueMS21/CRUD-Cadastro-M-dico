@@ -1,0 +1,104 @@
+import sqlite3
+
+# Função para criação da tabela
+def criar_tabela():
+    conexao = sqlite3.connect("hospital.db")
+    cursor = conexao.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS medicos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            idade INTEGER,
+            cpf TEXT UNIQUE,
+            area_atuaçao TEXT
+        )
+    """)
+    conexao.commit()
+    conexao.close()
+
+# Função para adicionar um novo médico
+def add_medico(nome, idade, cpf, area_atuaçao):
+    conexao = sqlite3.connect("hospital.db")
+    cursor = conexao.cursor()
+    try:
+        cursor.execute("INSERT INTO medicos (nome, idade, cpf, area_atuaçao) VALUES (?, ?, ?, ?)",
+                       (nome, idade, cpf, area_atuaçao))
+        conexao.commit()
+    except sqlite3.IntegrityError:
+        print("Erro: CPF já cadastrado.")
+    finally:
+        conexao.close()
+
+# Função para listar médicos
+def list_med():
+    conexao = sqlite3.connect("hospital.db")
+    cursor = conexao.cursor()
+    cursor.execute("SELECT * FROM medicos")
+    medicos = cursor.fetchall()
+    conexao.close()
+
+    if medicos:
+        print("\n--- Lista De Médicos ---")
+        for m in medicos:
+            print(f"ID: {m[0]} | Nome: {m[1]} | Idade: {m[2]} | CPF: {m[3]} | Área: {m[4]}")
+    else:
+        print("\nNenhum Médico Cadastrado.")
+
+# Função para atualizar cadastros
+def update_med(id, nome, idade, cpf, area_atuaçao):
+    conexao = sqlite3.connect("hospital.db")
+    cursor = conexao.cursor()
+    cursor.execute("""
+        UPDATE medicos SET nome=?, idade=?, cpf=?, area_atuaçao=? WHERE id=?
+    """, (nome, idade, cpf, area_atuaçao, id))
+    conexao.commit()
+    conexao.close()
+
+# Função para deletar cadastros
+def del_med(id):
+    conexao = sqlite3.connect("hospital.db")
+    cursor = conexao.cursor()
+    cursor.execute("DELETE FROM medicos WHERE id=?", (id,))
+    conexao.commit()
+    conexao.close()
+
+# Menu Interativo
+def menu():
+    criar_tabela()  # Cria a tabela antes de qualquer operação
+    while True:
+        print("\n--- MENU MÉDICOS ---")
+        print("1 - Cadastrar Médicos")
+        print("2 - Listar Médicos Cadastrados")
+        print("3 - Atualizar Cadastros")
+        print("4 - Deletar Cadastros")
+        print("0 - Sair")
+        opçao = input("Escolha uma opção: ")
+
+        if opçao == "1":
+            nome = input("Nome: ")
+            idade = input("Idade: ")
+            cpf = input("CPF: ")
+            area = input("Área: ")
+            add_medico(nome, idade, cpf, area)
+            print("Médico Cadastrado Com Sucesso!")
+        elif opçao == "2":
+            list_med()
+        elif opçao == "3":
+            id = int(input("ID do cadastro a atualizar: "))
+            nome = input("Novo Nome: ")
+            idade = input("Nova Idade: ")
+            cpf = input("Novo CPF: ")
+            area = input("Nova Área de Atuação: ")
+            update_med(id, nome, idade, cpf, area)
+            print("Cadastro Atualizado Com Sucesso!")
+        elif opçao == "4":
+            id = int(input("ID do cadastro a ser deletado: "))
+            del_med(id)
+            print("Cadastro Deletado Com Sucesso!")
+        elif opçao == "0":
+            print("Fechando o Sistema...")
+            break
+        else:
+            print("Opção Inválida, Tente Novamente!")
+
+menu()
